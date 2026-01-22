@@ -4,21 +4,27 @@ import pickle
 
 from sklearn.preprocessing import LabelEncoder
 from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import train_test_split
 from sklearn.impute import SimpleImputer
+from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LinearRegression
 
+
 from sklearn.model_selection import cross_val_score
+
 from sklearn.ensemble import RandomForestRegressor
+
 from sklearn.model_selection import GridSearchCV
+
+from sklearn.compose import ColumnTransformer
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 
+
 df = pd.read_csv('insurance.csv')
-print("df")
+print(df)
+
 
 # Handling missing value
 
@@ -30,20 +36,19 @@ df['bmi'] = df['bmi'].fillna(df['bmi'].median())
 print(df.isnull().sum())
 df
 
-
 # Encoding Categorical
 
 le = LabelEncoder()
 
 # Encode categorical columns
-df['sex'] = le.fit_transform(df['sex'])
-df['smoker'] = le.fit_transform(df['smoker'])
-df['region'] = le.fit_transform(df['region'])
+df['sex'] = le.fit_transform(df['sex'])        # male=1, female=0
+df['smoker'] = le.fit_transform(df['smoker'])  # yes=1, no=0
+df['region'] = le.fit_transform(df['region'])  # region categorical to numbers
 
 df.head()
 
-# Feature Scaling
 
+# Feature Scaling
 
 scaler = StandardScaler()
 numeric_features = ['age', 'bmi', 'children', 'charges']
@@ -61,15 +66,18 @@ df['age_bmi'] = df['age'] * df['bmi']
 
 df.head()
 
+
+
 # Outlier Detection
 
-# Using IQR
+# IQR
 Q1 = df['charges'].quantile(0.25)
 Q3 = df['charges'].quantile(0.75)
 IQR = Q3 - Q1
 
 outliers = df[(df['charges'] < Q1 - 1.5*IQR) | (df['charges'] > Q3 + 1.5*IQR)]
 print("Number of outliers:", 139)
+
 
 
 # Separate features and target
@@ -83,8 +91,9 @@ categorical_features = ['sex', 'smoker', 'region']
 # Preprocessing
 preprocessor = ColumnTransformer(
     transformers=[
-        ('num', StandardScaler(), numeric_features),
-        ('cat', OneHotEncoder(drop='first', handle_unknown='ignore'), categorical_features)
+        ('num', StandardScaler(), ['age', 'bmi', 'children']),
+        ('cat', OneHotEncoder(handle_unknown="ignore"),
+         ['sex', 'smoker', 'region'])
     ]
 )
 
@@ -101,11 +110,14 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_
 # Train pipeline
 pipeline.fit(X_train, y_train)
 
-# Create Linear Regression model
+
+# Linear Regression model
 model = LinearRegression()
 
-# Train the model using training data
+# Train model using training data
 model.fit(X_train, y_train)
+
+
 
 
 pipeline = Pipeline([
@@ -115,6 +127,7 @@ pipeline = Pipeline([
 
 
 cv_scores = cross_val_score(pipeline, X_train, y_train, cv=5, scoring='neg_mean_squared_error')
+
 
 cv_rmse = np.sqrt(-cv_scores)
 
@@ -166,7 +179,7 @@ print(f"R² Score: {r2:.2f}")
 
 # Save model
 
-with open("student_lr_pipeline.pkl", "wb") as f:
+with open("Insurance_lr_pipeline.pkl", "wb") as f:
     pickle.dump(final_model, f)
 
 print("✅ Linear Regression pipeline saved as student_lr_pipeline.pkl")
